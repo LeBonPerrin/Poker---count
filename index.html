@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Poker – qui doit combien</title>
-<meta name="claude:search" content="Calculateur de comptes pour une soirée poker entre amis, en cash game Texas Hold'em. On touche un joueur autour de la table pour noter ses caves et recaves, on saisit les jetons de chacun à la fin, et l'app indique qui doit combien à qui avec le moins de paiements possible, par Twint ou en cash. Frais partagés, historique des soirées, classement et ordre des mains. Table de poker bleue vue de dessus. Genre Tricount pour le poker.">
+<meta name="claude:search" content="Calculateur de comptes pour une soirée poker entre amis, en cash game Texas Hold'em. On touche un joueur autour de la table pour noter ses caves et recaves, on saisit les jetons de chacun à la fin, et l'app indique qui doit combien à qui avec le moins de paiements possible, par Twint ou en cash. Frais partagés, historique des soirées, classement, ordre des mains et réglages (jetons, joueurs récurrents, dealer, mise de base). Table de poker bleue vue de dessus. Genre Tricount pour le poker.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -78,7 +78,7 @@ input,select,textarea{min-height:44px;border-radius:10px;border:1px solid var(--
     <section class="sheet"><div class="hd"><h2>Caves</h2><span class="mute" id="boxinfo"></span></div><div id="log"></div></section>
     <section class="sheet"><div class="hd"><h2>Frais partagés</h2><button id="addx">+ Frais</button></div><p class="mute">Pizza, boissons… Comptés à part du poker, mais réglés en même temps.</p><div id="exps"></div></section>
   </div>
-  <section class="sheet"><h2 style="margin-bottom:12px">Réglages de la partie</h2><div class="form" id="cfg"></div></section>
+  <section class="sheet"><h2>Cette partie</h2><p class="mute" style="margin:4px 0 12px">Ne change que la partie en cours. Les valeurs habituelles sont dans l’onglet Réglages.</p><div class="form" id="cfg"></div></section>
 </main>
 
 <style>
@@ -149,10 +149,29 @@ textarea{padding:10px 12px;min-height:90px;resize:vertical}
   <section class="sheet"><h2>Ordre des mains</h2><p class="mute" style="margin:4px 0 10px">De la plus forte à la plus faible. La meilleure combinaison de 5 cartes parmi tes 2 cartes et les 5 du tableau.</p><div class="hands" id="hands"></div></section>
   <section class="sheet"><h2 style="margin-bottom:8px">En cas d’égalité</h2><p>La carte la plus haute de la combinaison départage, puis les cartes restantes (kickers). Les couleurs n’ont pas de rang entre elles : à égalité parfaite, le pot est partagé.</p></section>
 </main>
+
+<style>
+.cr{display:grid;grid-template-columns:48px minmax(0,1fr) 84px 44px;gap:8px;align-items:center;padding:6px 0}
+.cr input[type=color]{width:48px;height:48px;min-height:0;padding:5px;border-radius:50%;cursor:pointer}
+.cr input[type=color]::-webkit-color-swatch-wrapper{padding:0}.cr input[type=color]::-webkit-color-swatch{border:1px solid #777c8c;border-radius:50%}
+.cr .v{text-align:right;font-weight:700}
+.cr.h{color:var(--mute);font-size:14px;padding:0}.cr.h span:nth-child(3){text-align:right}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:5px 0}
+.tagd{font-size:14px;font-weight:700;color:var(--ink);border:2px solid var(--ink);border-radius:99px;padding:1px 10px}
+</style>
+<main id="v-reglages" hidden>
+  <div class="two">
+    <section class="sheet"><h2>Joueurs récurrents</h2><p class="mute" style="margin:4px 0 8px">Ils apparaissent dans le menu déroulant quand tu crées une partie.</p><div id="s-players"></div>
+      <div class="add"><input id="s-name" maxlength="16" placeholder="Ajouter un nom" aria-label="Ajouter un joueur récurrent" enterkeyhint="done"><button data-sadd>Ajouter</button></div>
+      <div class="form" style="margin-top:18px"><label class="full">Dealer habituel<select id="s-dealer"></select></label></div><p class="mute" style="margin-top:6px">Il porte le bouton D sur la table et reçoit les Twint de la banque.</p></section>
+    <section class="sheet"><h2>Jetons</h2><p class="mute" style="margin:4px 0 10px">Touche le rond pour changer la couleur.</p><div class="cr h"><span></span><span>Nom</span><span>CHF</span><span></span></div><div id="s-chips"></div><div class="acts"><button data-cadd>+ Couleur</button></div></section>
+  </div>
+  <section class="sheet"><h2>Mise de base</h2><p class="mute" style="margin:4px 0 12px">La même pour tous les joueurs, reprise à chaque nouvelle partie.</p><div class="form" id="s-base"></div></section>
+</main>
 </div>
 
 <style>
-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;background:var(--deep);padding:8px max(8px,calc(50vw - 300px)) calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+nav{position:fixed;z-index:20;left:0;right:0;bottom:0;background:var(--deep);padding:8px max(8px,calc(50vw - 300px)) calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
 nav button{border:0;min-height:54px;padding:0;font-size:14px;color:var(--onm);display:grid;justify-items:center;align-content:center;gap:2px}
 nav button[aria-pressed=true]{background:var(--on);color:#0d2c6e}
 svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -165,6 +184,7 @@ dialog .hd h2{flex:1}
 .big button{min-height:56px;font:700 20px Zilla,serif;padding:0 4px}
 .add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
 .tog{display:flex;flex-wrap:wrap;gap:8px}.tog button[aria-pressed=true]{background:var(--fill);border-color:transparent;color:#fff}
+.seat .d{position:absolute;z-index:2;top:2px;left:calc(50% + 16px);width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #14151c;display:grid;place-items:center;font:700 14px/1 Zilla,serif}
 .jet{display:grid;grid-template-columns:34px minmax(0,1fr) 44px 64px 44px;gap:6px;align-items:center;padding:6px 0}
 .jet .dot{width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#fffefa 0 8px,transparent 8.5px),repeating-conic-gradient(var(--c) 0 30deg,#fffefa 30deg 60deg);border:1px solid #777c8c}
 .jet button{padding:0;font-size:22px}.jet input{text-align:center;padding:0 4px}
@@ -177,6 +197,7 @@ dialog .hd h2{flex:1}
 <button data-v="regler"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Comptes</button>
 <button data-v="soirees"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V11M12 21V4M19 21v-7"/></svg>Soirées</button>
 <button data-v="mains"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="11" height="15" rx="2"/><path d="M9 3h9a3 3 0 0 1 3 3v11"/></svg>Mains</button>
+<button data-v="reglages"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>Réglages</button>
 </nav>
 <dialog id="dlg" aria-label="Saisie"></dialog>
 <div id="toast" role="status" hidden></div>
@@ -241,14 +262,22 @@ const day=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-
 const hm=t=>t?new Date(t).toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit'}):'';
 const MODE={end:'à régler à la fin',cash:'cash dans la caisse',twint:'Twint au banquier'};
 const COL=['#c9182f','#1d4fb8','#14151c','#0f6b46','#7a2f86','#c2571a','#0d7f8c','#8a1c4a','#5a5f70','#7b5a12'];
+const HEX=/^#[0-9a-f]{6}$/i;
 const CHIPS=[['Blanc','#9aa0b0',20],['Rouge','#c9182f',50],['Bleu','#1d4fb8',100],['Vert','#0f6b46',500],['Noir','#14151c',1000]];
-const game=(names,o={})=>({id:uid(),date:today(),cave:2000,sb:20,bb:50,mode:'end',banker:null,players:names.map(n=>({id:uid(),name:n,buys:[],out:null})),exps:[],gap:null,via:{},paid:{},...o});
+const game=(names,o={})=>({id:uid(),date:today(),cave:2000,sb:20,bb:50,mode:'end',banker:null,dealer:null,players:names.map(n=>({id:uid(),name:n,buys:[],out:null})),exps:[],gap:null,via:{},paid:{},...o});
+// Nouvelle partie avec les valeurs habituelles ; le dealer tient aussi la banque.
+const mk=(names,o={},dn=D.set.dealer)=>{const s=D.set,g=game(names,{cave:s.cave,sb:s.sb,bb:s.bb,mode:s.mode,...o}),p=g.players.find(p=>dn&&p.name.toLowerCase()===dn.toLowerCase());if(p)g.dealer=g.banker=p.id;return g};
 function demo(){const g=game(['Anna','Marc','Léa','Tom','Jules','Nico']);g.demo=true;
   const t=Date.now(),b=[[1],[1,1],[1],[1,1,1],[1],[1,1]],o=[4550,0,3800,6150,1500,4000];
-  g.players.forEach((p,i)=>{p.buys=b[i].map((_,k)=>({id:uid(),a:2000,m:'end',t:t-(150-k*45-i)*6e4}));p.out=o[i]});
+  g.players.forEach((p,i)=>{p.buys=b[i].map((_,k)=>({id:uid(),a:2000,m:'end',t:t-(150-k*45-i)*6e4}));p.out=o[i]});g.dealer=g.players[0].id;
   g.exps=[{id:uid(),n:'Pizzas',a:7200,by:g.players[2].id,for:g.players.map(p=>p.id)}];return g}
 const good=d=>d&&d.g&&Array.isArray(d.g.players)&&Array.isArray(d.hist);
-const fix=d=>{d.chips=Array.isArray(d.chips)&&d.chips.length===5?d.chips:CHIPS.map(c=>c[2]);[d.g,...d.hist].forEach(g=>{g.exps||=[];g.via||={};g.paid||={}});return d};
+const uniq=a=>[...new Map(a.map(n=>[n.toLowerCase(),n])).values()];
+const fix=d=>{const s=d.set||={};
+  if(!Array.isArray(s.chips))s.chips=CHIPS.map((c,i)=>({n:c[0],c:c[1],v:Array.isArray(d.chips)&&d.chips[i]>=0?d.chips[i]:c[2]}));
+  s.chips=s.chips.map(c=>({n:String(c.n??''),c:HEX.test(c.c)?c.c:'#5a5f70',v:+c.v||0}));delete d.chips;
+  if(!Array.isArray(s.players))s.players=uniq([...(d.g.demo?[]:d.g.players),...d.hist.flatMap(h=>h.players)].map(p=>p.name).filter(n=>!/^Joueur( \d+)?$/.test(n)));
+  s.dealer??='';const o=d.g.demo?{}:d.g;s.cave||=o.cave||2000;s.sb??=o.sb??20;s.bb??=o.bb??50;if(!MODE[s.mode])s.mode=o.mode||'end';[d.g,...d.hist].forEach(g=>{g.exps||=[];g.via||={};g.paid||={}});return d};
 let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!good(D))D={g:demo(),hist:[],view:'table'};fix(D);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
@@ -265,14 +294,21 @@ function rTable(){const g=D.g,c=calc(g),n=g.players.length;
   const nb=g.players.reduce((a,p)=>a+p.buys.length,0);
   $('table').className='table'+(n>8?' many':'');
   $('table').innerHTML=`<div class="felt"></div><div class="mid"><span>En jeu</span><b class="num">${f(c.pot)}</b><span>CHF · ${nb} cave${nb>1?'s':''}<br>Blinds ${f(g.sb)} / ${f(g.bb)}</span>${n<10?'<button id="addp">+ Joueur</button>':''}</div>`+
-  g.players.map((p,i)=>{const a=Math.PI/2+i*2*Math.PI/n;return`<button class="seat${p.out!=null?' out':''}" data-seat="${p.id}" style="left:${50+(n>8?38.5:37.5)*Math.cos(a)}%;top:${50+41*Math.sin(a)}%;--c:${COL[i%10]}" aria-label="${esc(p.name)}, ${p.buys.length} caves, ${f(c.buy[i])} francs"><span class="chip">${p.buys.length}</span><span class="pl"><b>${esc(p.name)}</b><small>${p.out!=null?'sorti '+f(p.out):f(c.buy[i])+' CHF'}</small></span></button>`}).join('');
+  g.players.map((p,i)=>{const a=Math.PI/2+i*2*Math.PI/n;return`<button class="seat${p.out!=null?' out':''}" data-seat="${p.id}" style="left:${50+(n>8?38.5:37.5)*Math.cos(a)}%;top:${50+41*Math.sin(a)}%;--c:${COL[i%10]}" aria-label="${esc(p.name)}, ${p.buys.length} caves, ${f(c.buy[i])} francs${g.dealer===p.id?', dealer':''}"><span class="chip">${p.buys.length}</span>${g.dealer===p.id?'<span class="d" title="Dealer">D</span>':''}<span class="pl"><b>${esc(p.name)}</b><small>${p.out!=null?'sorti '+f(p.out):f(c.buy[i])+' CHF'}</small></span></button>`}).join('');
   const L=g.players.flatMap(p=>p.buys.map(b=>({p,b}))).sort((x,y)=>(y.b.t||0)-(x.b.t||0));
   $('log').innerHTML=L.map(({p,b})=>`<div class="li"><span><b>${esc(p.name)}</b><small>${[hm(b.t),MODE[b.m]].filter(Boolean).join(' · ')}</small></span><span class="num">${f(b.a)}</span><button class="x" data-delb="${p.id},${b.id}" aria-label="Supprimer cette cave de ${esc(p.name)}">✕</button></div>`).join('')||'<p class="mute">Aucune cave pour l’instant. Touche un joueur autour de la table.</p>';
   $('boxinfo').textContent=[c.box?`Caisse : ${f(c.box)} cash`:'',c.tw?`Banquier : ${f(c.tw)} Twint`:''].filter(Boolean).join(' · ');
   $('exps').innerHTML=g.exps.map(e=>`<div class="li" style="border-top:1px solid var(--line)"><span><b>${esc(e.n)}</b><small>payé par ${esc(nameIn(g,e.by))}, partagé entre ${e.for.length}</small></span><span class="num">${f(e.a)}</span><button class="x" data-delx="${e.id}" aria-label="Supprimer ${esc(e.n)}">✕</button></div>`).join('');
 }
 function rCfg(){const g=D.g;
-  $('cfg').innerHTML=`<label>Date<input type="date" id="c-date" value="${esc(g.date)}"></label><label>Cave (CHF)<input id="c-cave" inputmode="decimal" value="${raw(g.cave)}"></label><label>Petite blind<input id="c-sb" inputmode="decimal" value="${raw(g.sb)}"></label><label>Grosse blind<input id="c-bb" inputmode="decimal" value="${raw(g.bb)}"></label><label>Caves payées<select id="c-mode">${Object.entries(MODE).map(([k,v])=>`<option value="${k}"${g.mode===k?' selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></label><label>Banquier (reçoit les Twint)<select id="c-banker">${g.players.map((p,i)=>`<option value="${p.id}"${(g.banker?g.banker===p.id:!i)?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`}
+  $('cfg').innerHTML=`<label>Date<input type="date" id="c-date" value="${esc(g.date)}"></label><label>Cave (CHF)<input id="c-cave" inputmode="decimal" value="${raw(g.cave)}"></label><label>Petite blind<input id="c-sb" inputmode="decimal" value="${raw(g.sb)}"></label><label>Grosse blind<input id="c-bb" inputmode="decimal" value="${raw(g.bb)}"></label><label>Caves payées<select id="c-mode">${Object.entries(MODE).map(([k,v])=>`<option value="${k}"${g.mode===k?' selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></label><label>Dealer<select id="c-dealer"><option value="">Personne</option>${g.players.map(p=>`<option value="${p.id}"${g.dealer===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label><label>Banquier (reçoit les Twint)<select id="c-banker">${g.players.map((p,i)=>`<option value="${p.id}"${(g.banker?g.banker===p.id:!i)?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`}
+const modeOpt=m=>Object.entries(MODE).map(([k,v])=>`<option value="${k}"${m===k?' selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('');
+function rSetP(){const s=D.set,dl=s.dealer.toLowerCase();
+  $('s-players').innerHTML=s.players.map((n,i)=>`<div class="pr"><input id="sp-${i}" data-sp="${i}" maxlength="16" value="${esc(n)}" aria-label="Joueur récurrent ${i+1}">${n.toLowerCase()===dl?'<span class="tagd">Dealer</span>':'<span></span>'}<button class="x" data-spx="${i}" aria-label="Retirer ${esc(n)}">✕</button></div>`).join('')||'<p class="mute">Aucun joueur pour l’instant. Ajoute ta bande ici.</p>';rDealer()}
+function rDealer(){const s=D.set;$('s-dealer').innerHTML='<option value="">Personne</option>'+s.players.map(n=>`<option${n.toLowerCase()===s.dealer.toLowerCase()?' selected':''}>${esc(n)}</option>`).join('')}
+function rSet(){const s=D.set;rSetP();
+  $('s-chips').innerHTML=s.chips.map((c,i)=>`<div class="cr"><input type="color" id="cc-${i}" data-cc="${i}" value="${c.c}" aria-label="Couleur du jeton ${esc(c.n)}"><input id="cn-${i}" data-cn="${i}" maxlength="12" value="${esc(c.n)}" aria-label="Nom du jeton"><input class="v" id="cv-${i}" data-cv="${i}" inputmode="decimal" value="${raw(c.v)}" aria-label="Valeur du jeton ${esc(c.n)} en francs"><button class="x" data-cx="${i}" aria-label="Supprimer le jeton ${esc(c.n)}">✕</button></div>`).join('')||'<p class="mute">Aucun jeton.</p>';
+  $('s-base').innerHTML=`<label>Cave par joueur (CHF)<input id="b-cave" inputmode="decimal" value="${raw(s.cave)}"></label><label>Petite blind<input id="b-sb" inputmode="decimal" value="${raw(s.sb)}"></label><label>Grosse blind<input id="b-bb" inputmode="decimal" value="${raw(s.bb)}"></label><label>Caves payées<select id="b-mode">${modeOpt(s.mode)}</select></label>`}
 function rCount(){const g=D.g,c=calc(g);
   $('count').innerHTML=g.players.map((p,i)=>`<div class="cnt"><label for="o-${p.id}"><b>${esc(p.name)}</b><small>a mis ${f(c.buy[i])}</small></label><input id="o-${p.id}" data-out="${p.id}" inputmode="decimal" placeholder="?" value="${raw(p.out)}"><button data-jet="${p.id}" aria-label="Compter les jetons de ${esc(p.name)}"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.300 8-3V6M4 12v6c0 1.700 3.600 3 8 3s8-1.300 8-3v-6"/></svg></button></div>`).join('')||'<p class="mute">Ajoute d’abord des joueurs.</p>'}
 const trHtml=(g,trs,old)=>trs.map(t=>{const k=key(t),d=!!g.paid[k],v=viaOf(g,t),a=old?`data-g="${g.id}"`:'';
@@ -295,8 +331,8 @@ function rOld(){const R={};
   const open=new Set([...document.querySelectorAll('details.old[open]')].map(d=>d.dataset.id));
   $('olds').innerHTML=D.hist.map(g=>{const c=calc(g),u=c.trs.filter(t=>!g.paid[key(t)]).length;return`<details class="old" data-id="${g.id}"${open.has(g.id)?' open':''}><summary>${esc(day(g.date))}<span>${f(c.pot)} CHF${u?`<br><b class="neg">${u} impayé${u>1?'s':''}</b>`:'<br>tout est réglé'}</span></summary><div class="in">${netHtml(g.players.map(p=>p.name),c.net)}${trHtml(g,c.trs,1)}<div class="acts"><button data-cp="${g.id}">Copier</button><button data-re="${g.id}">Rouvrir</button><button data-dg="${g.id}">Supprimer</button></div></div></details>`}).join('')||'<p class="mute">Aucune soirée close pour l’instant.</p>';
 }
-function view(v){D.view=v;['table','regler','soirees','mains'].forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('nav [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
-function all(){rTable();rCfg();rCount();rSettle();rOld();view(D.view||'table');save()}
+function view(v){D.view=v;['table','regler','soirees','mains','reglages'].forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('nav [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+function all(){rTable();rCfg();rCount();rSettle();rOld();rSet();view(D.view||'table');save()}
 
 /* ---- Fenêtres ---- */
 const dlg=$('dlg');let DS=null;
@@ -307,19 +343,25 @@ function dPlayer(id){const p=P(id),g=D.g;if(!p)return dlg.close();DS={k:'p',id};
   <h3>Payée comment ?</h3><div class="seg" role="group">${[['end','À la fin'],['cash','Cash'],['twint','Twint']].map(([m,l])=>`<button data-mode="${m}" aria-pressed="${g.mode===m}">${l}</button>`).join('')}</div><p class="mute" style="margin-top:6px">${{end:'Rien n’est payé maintenant, tout se règle à la fin.',cash:'L’argent va dans la caisse commune.',twint:'L’argent va au banquier : '+esc(nameIn(g,g.banker||g.players[0].id))+'.'}[g.mode]}</p>
   <h3>Il quitte la table ?</h3><div class="add" style="margin:0"><input id="d-out" inputmode="decimal" placeholder="Valeur de ses jetons" aria-label="Valeur de ses jetons" value="${raw(p.out)}"><button data-jet="${id}">Compter</button></div><div class="acts"><button data-setout>Enregistrer</button><button data-bust>Plus de jetons (0)</button>${p.out!=null?'<button data-backin>Il rejoue</button>':''}</div>
   <h3>Joueur</h3><div class="add" style="margin:0"><input id="d-name" maxlength="16" value="${esc(p.name)}" aria-label="Nom"><button data-rmp>Retirer</button></div>`)}
-function dJet(id){const p=P(id);DS={k:'j',id,q:[0,0,0,0,0]};
-  show(head('Jetons de '+p.name)+`<p class="mute">Entre le nombre de jetons par couleur. La valeur de chaque jeton est modifiable et reste enregistrée.</p>${CHIPS.map((c,i)=>`<div class="jet"><span class="dot" style="--c:${c[1]}"></span><label class="mute" style="display:grid;grid-template-columns:minmax(0,3.6em) minmax(0,1fr);gap:4px;align-items:center">${c[0]}<input id="jv-${i}" data-jv="${i}" inputmode="decimal" value="${raw(D.chips[i])}" aria-label="Valeur du jeton ${c[0]}"></label><button data-jm="${i}" aria-label="Un ${c[0]} de moins">−</button><input id="jq-${i}" data-jq="${i}" inputmode="numeric" placeholder="0" aria-label="Nombre de jetons ${c[0]}"><button data-jp="${i}" aria-label="Un ${c[0]} de plus">+</button></div>`).join('')}<div class="hd" style="margin-top:14px"><span class="num" style="font-size:34px" id="jt">0</span><button class="main" data-jok>Valider</button></div>`)}
-const jsum=()=>DS.q.reduce((a,q,i)=>a+q*D.chips[i],0);
-function dNew(){const g=D.g,known=[...new Map([...(g.demo?[]:g.players),...D.hist.flatMap(h=>h.players)].map(p=>[p.name.toLowerCase(),p.name])).values()];
-  DS={k:'n',names:known,on:new Set(g.demo?[]:g.players.map(p=>p.name)),cave:raw(g.cave),sb:raw(g.sb),bb:raw(g.bb),first:true};drawNew()}
-function drawNew(){const s=DS;show(head('Nouvelle partie')+`<h3>Qui joue ? <span class="mute">${s.on.size} / 10</span></h3><div class="tog">${s.names.map((n,i)=>`<button data-nt="${i}" aria-pressed="${s.on.has(n)}">${esc(n)}</button>`).join('')}</div><div class="add"><input id="n-name" maxlength="16" placeholder="Ajouter un nom" aria-label="Ajouter un nom" enterkeyhint="done"><button data-na>Ajouter</button></div>
+function dJet(id){const p=P(id);DS={k:'j',id,q:D.set.chips.map(()=>0)};
+  show(head('Jetons de '+p.name)+`<p class="mute">Entre le nombre de jetons par couleur. Les valeurs se changent dans Réglages.</p>${D.set.chips.map((c,i)=>`<div class="jet"><span class="dot" style="--c:${c.c}"></span><span><b>${esc(c.n)}</b><small class="mute" style="display:block;line-height:1.2">${f(c.v)} CHF</small></span><button data-jm="${i}" aria-label="Un ${esc(c.n)} de moins">−</button><input id="jq-${i}" data-jq="${i}" inputmode="numeric" placeholder="0" aria-label="Nombre de jetons ${esc(c.n)}"><button data-jp="${i}" aria-label="Un ${esc(c.n)} de plus">+</button></div>`).join('')}<div class="hd" style="margin-top:14px"><span class="num" style="font-size:34px" id="jt">0</span><button class="main" data-jok>Valider</button></div>`)}
+const jsum=()=>DS.q.reduce((a,q,i)=>a+q*D.set.chips[i].v,0);
+function dNew(){const t=D.set,g=D.g;DS={k:'n',on:g.demo?[]:g.players.map(p=>p.name),cave:raw(t.cave),sb:raw(t.sb),bb:raw(t.bb),dealer:t.dealer,first:true,keep:false};drawNew()}
+const has1=(a,n)=>a.some(x=>x.toLowerCase()===n.toLowerCase());
+const pick=(id,names,all)=>names.length?`<select id="${id}" aria-label="Joueur récurrent"><option value="">Choisir un joueur récurrent…</option>${all&&names.length>1?'<option value="*">Tous les joueurs récurrents</option>':''}${names.map(n=>`<option value="=${esc(n)}">${esc(n)}</option>`).join('')}</select>`:'';
+function drawNew(){const s=DS,rest=D.set.players.filter(n=>!has1(s.on,n));show(head('Nouvelle partie')+`<h3>Qui joue ? <span class="mute">${s.on.length} / 10</span></h3>${s.on.length?`<div class="tog" style="margin-bottom:8px">${s.on.map((n,i)=>`<button data-nt="${i}" aria-pressed="true" aria-label="Retirer ${esc(n)}">${esc(n)} ✕</button>`).join('')}</div>`:''}${pick('n-pick',rest,1)}<div class="add"><input id="n-name" maxlength="16" placeholder="Ou un nouveau nom" aria-label="Nouveau nom" enterkeyhint="done"><button data-na>Ajouter</button></div>${s.on.some(n=>!has1(D.set.players,n))?`<div class="acts"><button data-nk aria-pressed="${s.keep}">${s.keep?'✓ ':''}Garder les nouveaux comme récurrents</button></div>`:''}
+  <div class="form" style="margin-top:14px"><label class="full">Dealer<select id="n-dealer"><option value="">Personne</option>${s.on.map(n=>`<option${n.toLowerCase()===s.dealer.toLowerCase()?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
   <h3>Mises</h3><div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Cave<input id="n-cave" inputmode="decimal" value="${esc(s.cave)}"></label><label>Petite blind<input id="n-sb" inputmode="decimal" value="${esc(s.sb)}"></label><label>Grosse blind<input id="n-bb" inputmode="decimal" value="${esc(s.bb)}"></label></div>
   <div class="acts"><button data-nf aria-pressed="${s.first}">${s.first?'✓ ':''}Tout le monde prend une cave</button></div><div class="acts"><button class="main" data-go style="flex:1;min-height:52px">Commencer</button></div>${!D.g.demo&&D.g.players.some(p=>p.buys.length)?'<p class="mute" style="margin-top:10px">La partie en cours sera remplacée. Pour la garder, clos-la d’abord dans « Comptes ».</p>':''}`)}
-const keepNew=()=>['cave','sb','bb'].forEach(k=>DS[k]=$('n-'+k).value);
+function dAdd(){DS={k:'a'};const rest=D.set.players.filter(n=>!has1(D.g.players.map(p=>p.name),n));show(head('Ajouter un joueur')+`<div style="margin-top:12px">${pick('a-pick',rest)}</div><div class="add"><input id="a-name" maxlength="16" placeholder="${rest.length?'Ou un nouveau nom':'Nom du joueur'}" aria-label="Nom du joueur" enterkeyhint="done"><button data-aok>Ajouter</button></div>`)}
+function seatIn(n){n=n.trim();if(!n)return $('a-name').focus();if(has1(D.g.players.map(p=>p.name),n))return toast(n+' est déjà à table.');snap();const p={id:uid(),name:n,buys:[],out:null};D.g.players.push(p);if(!D.g.dealer&&n.toLowerCase()===D.set.dealer.toLowerCase())D.g.dealer=p.id;all();dPlayer(p.id)}
+const keepNew=()=>{['cave','sb','bb'].forEach(k=>DS[k]=$('n-'+k).value);const v=$('n-dealer').value;if(v||has1(DS.on,DS.dealer))DS.dealer=v};
 function dExp(){const g=D.g;DS={k:'x',by:g.players[0]?.id,for:new Set(g.players.map(p=>p.id)),n:'',a:''};drawExp()}
 function drawExp(){const s=DS,g=D.g;show(head('Frais partagés')+`<div class="form"><label>Quoi ?<input id="x-n" maxlength="30" placeholder="Pizzas" value="${esc(s.n)}"></label><label>Montant (CHF)<input id="x-a" inputmode="decimal" value="${esc(s.a)}"></label><label class="full">Payé par<select id="x-by">${g.players.map(p=>`<option value="${p.id}"${s.by===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div><h3>Partagé entre</h3><div class="tog">${g.players.map(p=>`<button data-xt="${p.id}" aria-pressed="${s.for.has(p.id)}">${esc(p.name)}</button>`).join('')}</div><div class="acts"><button class="main" data-xok style="flex:1;min-height:52px">Ajouter les frais</button></div>`)}
 const keepExp=()=>{DS.n=$('x-n').value;DS.a=$('x-a').value;DS.by=$('x-by').value};
-function addName(){const v=$('n-name').value.trim();if(!v)return;keepNew();const ex=DS.names.find(n=>n.toLowerCase()===v.toLowerCase());if(!ex)DS.names.push(v);if(DS.on.size<10)DS.on.add(ex||v);drawNew();$('n-name').focus()}
+function addOn(n){if(has1(DS.on,n))return;if(DS.on.length>=10)return toast('10 joueurs au maximum.');DS.on.push(n)}
+function addName(){const v=$('n-name').value.trim();if(!v)return;keepNew();addOn(D.set.players.find(n=>n.toLowerCase()===v.toLowerCase())||v);drawNew();$('n-name').focus()}
+function setAdd(){const i=$('s-name'),n=i.value.trim();if(!n)return i.focus();if(has1(D.set.players,n))return toast(n+' est déjà dans la liste.');snap();D.set.players.push(n);i.value='';rSetP();save();i.focus()}
 
 function text(g){const c=calc(g),o=c.net.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]);
   return[`♠ Poker du ${day(g.date)}`,`${g.players.length} joueurs, ${f(c.pot)} CHF en jeu`,'',...o.map(([x,i])=>`${g.players[i].name} : ${sg(x)}`),...(g.exps.length?['','Frais partagés :',...g.exps.map(e=>`${e.n} ${f(e.a)} (payé par ${nameIn(g,e.by)})`)]:[]),'','Qui paie qui :',...(c.trs.length?c.trs.map(t=>`${nameIn(g,t.f)} → ${nameIn(g,t.t)} : ${f(t.a)} CHF (${viaOf(g,t)==='cash'?'cash':'Twint'})${g.paid[key(t)]?' ✓ payé':''}`):['Rien à régler'])].join('\n')}
@@ -336,14 +378,19 @@ document.addEventListener('click',e=>{
   else if(has('undo')){const s=back.pop();if(s){D=JSON.parse(s);all()}$('toast').hidden=true}
   else if(has('seat'))dPlayer(d.seat);
   else if(b.id==='new'||has('new'))dNew();
-  else if(b.id==='addp'){snap();let i=g.players.length+1;while(g.players.some(p=>p.name==='Joueur '+i))i++;const p={id:uid(),name:'Joueur '+i,buys:[],out:null};g.players.push(p);all();dPlayer(p.id);$('d-name').focus();$('d-name').select()}
+  else if(b.id==='addp')dAdd();
+  else if(has('aok'))seatIn($('a-name').value);
+  else if(has('sadd'))setAdd();
+  else if(has('spx')){snap();const[n]=D.set.players.splice(+d.spx,1);if(n.toLowerCase()===D.set.dealer.toLowerCase())D.set.dealer='';rSetP();save();toast(`${n} est retiré de la liste`,1)}
+  else if(has('cadd')){if(D.set.chips.length>=10)return toast('10 couleurs au maximum.');snap();D.set.chips.push({n:'Nouveau',c:COL[(D.set.chips.length+2)%10],v:0});rSet();save();const i=$('cn-'+(D.set.chips.length-1));i.focus();i.select()}
+  else if(has('cx')){snap();const[c]=D.set.chips.splice(+d.cx,1);rSet();save();toast(`Jeton ${c.n} supprimé`,1)}
   else if(has('buy'))buy(DS.id,+d.buy);
   else if(has('buyx')){const a=num($('d-amt').value);a?buy(DS.id,a):$('d-amt').focus()}
   else if(has('mode')){g.mode=d.mode;save();rCfg();dPlayer(DS.id)}
   else if(has('setout')){const v=num($('d-out').value);if(v==null)return $('d-out').focus();setOut(DS.id,v);dlg.close();toast(`${P(DS.id).name} sort avec ${f(v)} CHF`,1)}
   else if(has('bust')){setOut(DS.id,0);dlg.close();toast(`${P(DS.id).name} sort sans jetons`,1)}
   else if(has('backin')){setOut(DS.id,null);dlg.close()}
-  else if(has('rmp')){const p=P(DS.id);if(g.exps.some(x=>x.by===p.id))return toast(`${p.name} a payé des frais : supprime-les d’abord.`);snap();g.players=g.players.filter(x=>x!==p);g.exps.forEach(x=>x.for=x.for.filter(i=>i!==p.id));g.exps=g.exps.filter(x=>x.for.length);if(g.banker===p.id)g.banker=null;all();dlg.close();toast(`${p.name} est retiré`,1)}
+  else if(has('rmp')){const p=P(DS.id);if(g.exps.some(x=>x.by===p.id))return toast(`${p.name} a payé des frais : supprime-les d’abord.`);snap();g.players=g.players.filter(x=>x!==p);g.exps.forEach(x=>x.for=x.for.filter(i=>i!==p.id));g.exps=g.exps.filter(x=>x.for.length);if(g.banker===p.id)g.banker=null;if(g.dealer===p.id)g.dealer=null;all();dlg.close();toast(`${p.name} est retiré`,1)}
   else if(has('jet'))dJet(d.jet);
   else if(has('jm')||has('jp')){const i=+(d.jm??d.jp);DS.q[i]=Math.max(0,DS.q[i]+(has('jp')?1:-1));$('jq-'+i).value=DS.q[i]||'';$('jt').textContent=f(jsum())}
   else if(has('jok')){const v=jsum(),p=P(DS.id);setOut(DS.id,v);dlg.close();toast(`${p.name} : ${f(v)} CHF de jetons`,1)}
@@ -356,14 +403,16 @@ document.addEventListener('click',e=>{
   else if(has('via')||has('paid')){const G=d.g?D.hist.find(x=>x.id===d.g):g;if(has('via'))G.via[d.k]=d.via;else G.paid[d.paid]=!G.paid[d.paid];d.g?rOld():rSettle();save()}
   else if(b.id==='copy')copy(text(g),'Résumé copié, colle-le dans le groupe');
   else if(has('cp'))copy(text(D.hist.find(x=>x.id===d.cp)),'Résumé copié');
-  else if(b.id==='close'){if(g.demo)return toast('C’est l’exemple : crée d’abord ta partie.');snap();D.hist=[g,...D.hist.filter(x=>x.id!==g.id)].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);D.g=game(g.players.map(p=>p.name),{cave:g.cave,sb:g.sb,bb:g.bb,mode:g.mode});D.view='soirees';all();scrollTo(0,0);toast('Soirée enregistrée',1)}
+  else if(b.id==='close'){if(g.demo)return toast('C’est l’exemple : crée d’abord ta partie.');snap();D.hist=[g,...D.hist.filter(x=>x.id!==g.id)].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);D.g=mk(g.players.map(p=>p.name),{},nameIn(g,g.dealer));D.view='soirees';all();scrollTo(0,0);toast('Soirée enregistrée',1)}
   else if(has('re')){if(!g.demo&&g.players.some(p=>p.buys.length))return toast('Clos d’abord la partie en cours.');snap();const h=D.hist.find(x=>x.id===d.re);D.hist=D.hist.filter(x=>x!==h);D.g=h;D.view='regler';all();scrollTo(0,0);toast('Soirée rouverte',1)}
   else if(has('dg')){snap();D.hist=D.hist.filter(x=>x.id!==d.dg);all();toast('Soirée supprimée',1)}
-  else if(has('nt')){keepNew();const n=DS.names[+d.nt];DS.on.has(n)?DS.on.delete(n):DS.on.size<10?DS.on.add(n):toast('10 joueurs au maximum.');drawNew()}
+  else if(has('nt')){keepNew();DS.on.splice(+d.nt,1);drawNew()}
+  else if(has('nk')){keepNew();DS.keep=!DS.keep;drawNew()}
   else if(has('na'))addName();
   else if(has('nf')){keepNew();DS.first=!DS.first;drawNew()}
-  else if(has('go')){if($('n-name').value.trim())addName();keepNew();if(DS.on.size<2)return $('n-name').focus();snap();const cave=num(DS.cave)||2000;
-    const G=game(DS.names.filter(n=>DS.on.has(n)),{cave,sb:num(DS.sb)??g.sb,bb:num(DS.bb)??g.bb,mode:g.mode});
+  else if(has('go')){if($('n-name').value.trim())addName();keepNew();if(DS.on.length<2)return toast('Il faut au moins 2 joueurs.');snap();const cave=num(DS.cave)||D.set.cave;
+    if(DS.keep)DS.on.forEach(n=>{if(!has1(D.set.players,n))D.set.players.push(n)});
+    const G=mk(DS.on,{cave,sb:num(DS.sb)??D.set.sb,bb:num(DS.bb)??D.set.bb},DS.dealer);
     if(DS.first)G.players.forEach(p=>p.buys.push({id:uid(),a:cave,m:G.mode,t:Date.now()}));D.g=G;D.view='table';all();dlg.close();scrollTo(0,0);toast('Bonne partie !',1)}
   else if(b.id==='bkout')copy(JSON.stringify(D),'Sauvegarde copiée');
   else if(b.id==='bkin'){let n;try{n=JSON.parse($('bk').value)}catch(x){}if(!good(n))return toast('Ce texte n’est pas une sauvegarde valable.');
@@ -373,12 +422,20 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,g=D.g;
   if(d.out!==undefined){P(d.out).out=num(t.value);rSettle();rTable();save()}
   else if(t.id==='d-name'){P(DS.id).name=t.value.trim()||'Joueur';all()}
   else if(d.jq!==undefined){DS.q[+d.jq]=Math.max(0,Math.round(+t.value||0));$('jt').textContent=f(jsum())}
-  else if(d.jv!==undefined){D.chips[+d.jv]=num(t.value)||0;$('jt').textContent=f(jsum());save()}
   else if(/^c-(cave|sb|bb)$/.test(t.id)){const v=num(t.value);if(v!=null&&(v||t.id!=='c-cave')){g[t.id.slice(2)]=v;rTable();save()}}
   else if(t.id==='c-date'&&t.value){g.date=t.value;rTable();save()}
-  else if(t.id==='c-mode'||t.id==='c-banker'){g[t.id.slice(2)]=t.value;rSettle();save()}
+  else if(/^c-(mode|banker|dealer)$/.test(t.id)){g[t.id.slice(2)]=t.value||null;rTable();rSettle();save()}
+  else if(t.id==='n-pick'&&t.value){const v=t.value;keepNew();(v==='*'?D.set.players:[v.slice(1)]).forEach(addOn);drawNew()}
+  else if(t.id==='a-pick'&&t.value)seatIn(t.value.slice(1));
+  else if(d.sp!==undefined){const n=t.value.trim(),S=D.set,o=S.players[+d.sp];if(!n||S.players.some((x,i)=>i!==+d.sp&&x.toLowerCase()===n.toLowerCase()))return;if(o.toLowerCase()===S.dealer.toLowerCase())S.dealer=n;S.players[+d.sp]=n;rDealer();save()}
+  else if(t.id==='s-dealer'){D.set.dealer=t.value;rSetP();save()}
+  else if(d.cc!==undefined){D.set.chips[+d.cc].c=t.value;save()}
+  else if(d.cn!==undefined){D.set.chips[+d.cn].n=t.value.trim()||'Jeton';save()}
+  else if(d.cv!==undefined){const v=num(t.value);if(v!=null){D.set.chips[+d.cv].v=v;save()}}
+  else if(/^b-(cave|sb|bb)$/.test(t.id)){const v=num(t.value),k=t.id.slice(2);if(v!=null&&(v||k!=='cave')){D.set[k]=v;if(!g.demo&&!g.players.some(p=>p.buys.length)){g[k]=v;rTable();rCfg()}save()}}
+  else if(t.id==='b-mode'){D.set.mode=t.value;if(!g.demo&&!g.players.some(p=>p.buys.length)){g.mode=t.value;rCfg()}save()}
 });
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c={'n-name':'[data-na]','d-amt':'[data-buyx]','d-out':'[data-setout]','d-name':'[data-x]'}[e.target.id];if(c){e.preventDefault();dlg.querySelector(c).click()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='s-name'){e.preventDefault();return setAdd()}const c={'n-name':'[data-na]','a-name':'[data-aok]','d-amt':'[data-buyx]','d-out':'[data-setout]','d-name':'[data-x]'}[e.target.id];if(c){e.preventDefault();dlg.querySelector(c).click()}});
 
 /* ---- Ordre des mains ---- */
 const H=[['Quinte flush royale','10 à l’As, même couleur','10♥ V♥ D♥ R♥ A♥'],['Quinte flush','5 cartes qui se suivent, même couleur','5♣ 6♣ 7♣ 8♣ 9♣'],['Carré','4 cartes identiques','D♠ D♥ D♦ D♣ -4♠'],['Full','Un brelan et une paire','R♠ R♥ R♣ 7♦ 7♠'],['Couleur','5 cartes de la même couleur','2♦ 6♦ 9♦ V♦ A♦'],['Suite','5 cartes qui se suivent','6♠ 7♥ 8♦ 9♣ 10♠'],['Brelan','3 cartes identiques','8♠ 8♥ 8♦ -R♣ -3♠'],['Deux paires','2 fois 2 cartes identiques','V♥ V♣ 5♠ 5♦ -A♣'],['Paire','2 cartes identiques','A♠ A♦ -9♥ -6♣ -2♠'],['Carte haute','Rien d’autre : la plus haute compte','A♥ -V♠ -8♣ -5♦ -3♥']];
